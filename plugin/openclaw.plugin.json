@@ -1,0 +1,56 @@
+{
+  "id": "yieldingbear",
+  "name": "Yielding Bear",
+  "version": "1.1.0",
+  "categories": ["models"],
+  "description": "Route OpenClaw turns through Yielding Bear: Grizzly Auto for credits/Max accounts, your pinned model, or the lean free model, via before_model_resolve.",
+  "activation": {
+    "onStartup": true,
+    "onCapabilities": ["hook"]
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "enabled": { "type": "boolean", "default": true },
+      "defaultModel": {
+        "type": "string",
+        "default": "yieldingbear/grizzly-max",
+        "description": "Grizzly Auto id used when the account can use Auto. Legacy yieldingbear/grizzly-1.0g-pro maps to yieldingbear/grizzly-max."
+      },
+      "leanModel": {
+        "type": "string",
+        "description": "Free model for Free accounts and the 402 fallback. Default: installer lean_model, else nvidia/nemotron-3.5-lightning."
+      },
+      "providerOverride": {
+        "type": "string",
+        "default": "yieldingbear"
+      },
+      "configPath": {
+        "type": "string",
+        "description": "Path to the installer's yieldingbear.json. Default: ~/.openclaw/config/yieldingbear.json."
+      },
+      "opsConfigPath": { "type": "string" },
+      "apiBaseUrl": {
+        "type": "string",
+        "default": "https://yieldingbear.com/api/v1"
+      },
+      "maxUsdPerCall": {
+        "type": "number",
+        "description": "Per-call budget used when the plugin chooses a model with the options API. Enforce it server-side with models.providers.yieldingbear.headers[\"x-yb-max-usd\"]."
+      },
+      "useOptionsApi": { "type": "boolean", "default": true },
+      "optionsMaxTokens": { "type": "number", "default": 1024 },
+      "fallbackToLean": { "type": "boolean", "default": true },
+      "cacheMs": { "type": "number", "default": 300000 },
+      "healthUrl": {
+        "type": "string",
+        "description": "Deprecated and ignored since 1.1.0 (models come from the live catalog)."
+      },
+      "healthCacheMs": {
+        "type": "number",
+        "description": "Deprecated alias of cacheMs."
+      }
+    }
+  }
+}
