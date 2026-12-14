@@ -15,6 +15,7 @@
 - SKILL.md: options/decide flow, budgets, x402 wallet pay-per-call (rates, fee, status), `@yieldingbear/agent-sdk`, OpenClaw plugin install, agent usage guidance.
 
 ### Changed
+- x402 facts match the live server (2026-12-14): live on Base; paid before the model runs; a failed call keeps the payment as credit with the fee refunded; rates are list price (pinned) or list + 20% of Grizzly's savings (Auto), fee $0.001 or 5.5% per payment and 5% per deposit.
 - Auto model is `yieldingbear/grizzly-max` (Grizzly Max). Lean free default comes from the live Grizzly low tier (`nvidia/nemotron-3.5-lightning` today) instead of the retired `liquid/lfm-2.5-2.6b`.
 - Plan names and facts match the site: Free (5 RPM), credits (20 RPM), Grizzly Max ($99/mo, 60 RPM). "Grizzly Pro" retired.
 - Keys: `grizzly_live_sk_` canonical; `yb_live_sk_` / `yb_test_sk_` still accepted; `YB_API_KEY` alias.

@@ -1,6 +1,6 @@
 ---
 name: yieldingbear
-description: "Yielding Bear for Hermes and OpenClaw agents: One API for 120+ models, Grizzly Auto routing, an options/decide API that ranks models for each step by worst-case cost, tier and tool support, per-call budgets, and x402 USDC pay-per-call from a wallet. Installer, doctor and CLI. https://yieldingbear.com"
+description: "Yielding Bear for Hermes and OpenClaw agents: One API for 100+ models, Grizzly Auto routing, an options/decide API that ranks models for each step by worst-case cost, tier and tool support, per-call budgets, and x402 USDC pay-per-call from a wallet. Installer, doctor and CLI. https://yieldingbear.com"
 homepage: https://yieldingbear.com
 metadata:
   author: Yielding Bear LLC
@@ -15,7 +15,7 @@ metadata:
 # Yielding Bear
 
 **The Inference Layer For Autonomous Agents.**
-One API for 120+ models, plus an agent SDK. Agents pick the most efficient model for every step, cap what each call can cost, and can pay per call from their own wallet.
+One API for 100+ models, plus an agent SDK. Agents pick the most efficient model for every step, cap what each call can cost, and can pay per call from their own wallet.
 
 → **https://yieldingbear.com**
 
@@ -27,8 +27,8 @@ One API for 120+ models, plus an agent SDK. Agents pick the most efficient model
 | **Grizzly Auto** | `yieldingbear/grizzly-max` fits a lean, mid or frontier model to each request with live prices. |
 | **Decide** | The options API ranks Grizzly's pick, each tier and your candidate models for the exact prompt, before a cent is spent. Free, no key. |
 | **Budgets** | A per-call ceiling the agent sets. Grizzly steps down a tier to fit instead of overspending. |
-| **Pay** | API key (Free, credits or Grizzly Max), or x402 USDC per call from a wallet. Failed calls are never charged. |
-| **Prove** | Every wallet payment has a receipt: model, tokens, cost, signed EIP-712. |
+| **Pay** | API key (Free, credits or Grizzly Max), or x402 USDC per call from a wallet. Paid before the model runs; if a call fails, the payment stays as credit and the fee is refunded. |
+| **Prove** | Every wallet payment has a receipt: model, tokens, cost, and the onchain transaction (EIP-712 signed when the server has a signing key). |
 
 ## Install
 
@@ -129,13 +129,13 @@ curl -s https://yieldingbear.com/api/v1/agent/options -H 'Content-Type: applicat
 
 ## Wallet Pay-Per-Call (x402)
 
-Agents with a wallet can pay per call in USDC with no account: call `/chat/completions` with no key, answer the 402 by signing the quoted EIP-3009 authorization, get the answer. Base plus 8 more EVM chains (choose with `x-yb-chain`), and Sign-In With Ethereum sessions to spend a prepaid balance.
+Agents with a wallet can pay per call in USDC with no account: call `/chat/completions` with no key, answer the 402 by signing the quoted EIP-3009 authorization, get the answer. Live on Base today (`x-yb-chain` picks a chain once more are on), plus Sign-In With Ethereum sessions to spend a prepaid balance.
 
-- **Status**: rolling out. `yb.sh x402` (or `GET /api/v1/chains`) shows which chains are live. If it reports **x402 not enabled yet**, use an API key.
-- **Rates**: list price +3% for a model you pin, +25% when Grizzly Auto picks, plus a 5% fee on each x402 payment or deposit (min $0.001). Never above catalog. API keys pay catalog rates.
-- **Safety**: the quote is a ceiling; unused ceiling stays as wallet credit. Failed calls are never charged.
+- **Status**: live on Base. `yb.sh x402` (or `GET /api/v1/chains`) shows which chains are live. If it reports **x402 not enabled yet**, use an API key.
+- **Rates**: OpenRouter list price for a model you pin. Grizzly Auto: the served model at list plus 20% of what it saved versus Claude Sonnet 4.6 at list (only when the savings exceed the fee, never more than Sonnet would have cost). Fees: $0.001 or 5.5% of each x402 payment, whichever is larger; 5% on deposits. Never above catalog. API keys pay catalog rates.
+- **Safety**: the quote is a ceiling and settles before the model runs; the unused part stays as wallet credit. If a call fails, the whole payment stays as credit and the fee is refunded. Reusing a payment returns 409 with its receipt; a 503 `x402_settlement_pending` means do not pay again.
 - **Price a call**: `yb.sh quote "<prompt>" --model <id>` (free, no key).
-- **SDK**: `@yieldingbear/agent-sdk` (npm release Coming Soon) wraps x402 auto-pay, SIWE sessions, per-call/day budgets, options + decide, chain preference and an OpenAI SDK adapter.
+- **SDK**: `@yieldingbear/agent-sdk` (not on npm yet; use the HTTP API meanwhile) wraps x402 auto-pay, SIWE sessions, per-call/day budgets, options + decide, chain preference and an OpenAI SDK adapter.
 
 ```ts
 import { GrizzlyAgent } from '@yieldingbear/agent-sdk';

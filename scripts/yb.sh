@@ -707,11 +707,11 @@ cmd_quote() {
 import json, sys
 j = json.load(open(sys.argv[1])); q = j.get("quote") or {}; p = q.get("pricing") or {}
 print(f"model:    {q.get('requested_model')} -> {q.get('priced_model')} (tier {q.get('routing_tier')})")
-print(f"x402 pay: ${q.get('amount_usd')}  = ${q.get('credited_usd')} usage ceiling + ${q.get('platform_fee_usd')} fee ({(q.get('platform_fee_bps') or 0) / 100:g}%)")
+print(f"x402 pay: ${q.get('amount_usd')}  = ${q.get('credited_usd')} usage ceiling + ${q.get('platform_fee_usd')} fee ($0.001 or {(q.get('platform_fee_bps') or 0) / 100:g}%, whichever is larger)")
 if p:
     print(f"rates:    {p.get('basis')} {p.get('kind')} x{p.get('list_multiplier')} list "
           f"(${q.get('input_usd_per_mtok')}/${q.get('output_usd_per_mtok')} per 1M)")
-print("unused ceiling stays as wallet credit; failed calls are never charged")
+print("settled before the model runs; unused ceiling stays as wallet credit; if the call fails the payment stays as credit and the fee is refunded")
 x = j.get("x402") or {}
 if x.get("enabled"):
     print("x402:     enabled", ", ".join(str(c) for c in (x.get("chains") or [])))
@@ -736,7 +736,7 @@ x = j.get("x402") or {}
 print(f"default chain:  {j.get('default_chain') or 'none'}")
 if on:
     print("x402 USDC pay-per-call: enabled on " + ", ".join(c.get("chain") for c in on))
-    print(f"  per request ${x.get('min_usd')} to ${x.get('max_usd')}; settled after the answer; failed calls never charged")
+    print(f"  per request ${x.get('min_usd')} to ${x.get('max_usd')}; settled before the answer; a failed call keeps the payment as credit, fee refunded")
 else:
     print("x402 USDC pay-per-call: not enabled yet, use an API key (yb.sh install)")
 print(f"wallet sign-in (SIWE): {'available' if wa.get('enabled') else 'not available'}")
@@ -754,7 +754,7 @@ PY
 # ── explain / smoke / install ──────────────────────────────────────────────
 cmd_explain() {
   cat <<EOF
-Yielding Bear: One API for 120+ models, plus an agent SDK.
+Yielding Bear: One API for 100+ models, plus an agent SDK.
 
 Grizzly Auto  (model ${AUTO_MODEL})
   Grizzly reads each request and fits lean, mid or frontier to it, with live
@@ -771,9 +771,10 @@ Budgets
   x-yb-max-usd caps a call; x-yb-budget-policy: downgrade (default) | reject.
 Pay
   API key: Free (5 RPM) · credits (20 RPM, \$10 min, never expire) · Grizzly Max (\$99/mo, 60 RPM).
-  Wallet agents: x402 USDC per call, or SIWE wallet sessions. Rates: list +3% for a
-  pinned model, list +25% when Grizzly Auto picks, plus a 5% fee on each x402
-  payment or deposit. Failed calls are never charged. Check: yb.sh x402
+  Wallet agents: x402 USDC per call, or SIWE wallet sessions. Rates: list price for a
+  pinned model; Grizzly Auto adds 20% of its savings vs Sonnet 4.6. Fee: \$0.001 or 5.5%
+  per x402 payment (whichever is larger), 5% per deposit. A failed call keeps the
+  payment as credit and refunds the fee. Check: yb.sh x402
 EOF
   local code
   code="$(http_get "${SITE_URL}/api/health/grizzly-routing" "$TMPD/explain.json" 12)"

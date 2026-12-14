@@ -195,7 +195,7 @@ done
 # ── Banner ─────────────────────────────────────────────────────────────────
 hr
 say "${BOLD}Yielding Bear Setup${RESET}  ${DIM}v${VERSION}${RESET}"
-say "${DIM}Runtime: ${AGENT} · One API · 120+ models · agent SDK${RESET}"
+say "${DIM}Runtime: ${AGENT} · One API · 100+ models · agent SDK${RESET}"
 hr
 say ""
 say "Grizzly Auto fits lean, mid or frontier models to each step: ${CYAN}${AUTO_MODEL}${RESET}"
