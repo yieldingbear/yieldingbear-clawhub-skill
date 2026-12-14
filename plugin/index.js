@@ -8,6 +8,12 @@
  * Overrides are limited to the Auto id and ids in the live catalog.
  * When an ops config maps a skill to a high/mid rail, POST /api/v1/agent/options
  * chooses the concrete model (with the configured per-call budget as max_usd).
+ *
+ * mode "wallet" (1.2.0): the agent pays from its own wallet instead of an API
+ * key. The plugin registers a "yieldingbear-wallet" provider whose runtime auth
+ * is a Sign-In With Ethereum session, and keeps that wallet's prepaid credit
+ * topped up with x402 USDC (lib/wallet.js). Without a usable wallet key it
+ * falls back to API-key routing.
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -22,6 +28,7 @@ import {
   autoAccess,
   normalizeRail,
 } from "./lib/rails.js";
+import { createWallet } from "./lib/wallet.js";
 
 const DEFAULT_API = "https://yieldingbear.com/api/v1";
 const KEY_RE = /^(grizzly_live_sk_|yb_live_sk_|yb_test_sk_)[A-Za-z0-9_-]+$/;
@@ -179,9 +186,14 @@ function cached(ttlMs, load) {
   };
 }
 
-export function createRouter(cfg = {}) {
+export const WALLET_PROVIDER = "yieldingbear-wallet";
+
+export function createRouter(cfg = {}, opts = {}) {
   const apiBase = String(cfg.apiBaseUrl || process.env.YIELDINGBEAR_BASE_URL || DEFAULT_API).replace(/\/+$/, "");
-  const provider = cfg.providerOverride || "yieldingbear";
+  const keyProvider = cfg.providerOverride || "yieldingbear";
+  const wallet = opts.wallet || null; // set in wallet mode
+  const walletProvider = cfg.walletProvider || WALLET_PROVIDER;
+  let walletFallbackLogged = false;
   const autoModel = canonicalModelId(cfg.defaultModel) || AUTO_ROUTER;
   const ttl = Number(cfg.cacheMs ?? cfg.healthCacheMs ?? 300_000);
   const maxUsd = Number(cfg.maxUsdPerCall) > 0 ? Number(cfg.maxUsdPerCall) : null;
@@ -209,6 +221,7 @@ export function createRouter(cfg = {}) {
     return planKey === key ? planTier : null;
   }
 
+  let walletOn = false;
   async function railPick(prompt, rail, key, autoAllowed, catalog) {
     if (!useOptions || (rail !== "high" && rail !== "mid")) return null;
     const constraints = { min_tier: rail };
@@ -220,7 +233,7 @@ export function createRouter(cfg = {}) {
         messages: [{ role: "user", content: String(prompt).slice(0, 32_000) }],
         max_tokens: Number(cfg.optionsMaxTokens) > 0 ? Number(cfg.optionsMaxTokens) : 1024,
         prefer: rail === "high" ? "best" : "balanced",
-        pricing: key ? "api_key" : "wallet",
+        pricing: key && !walletOn ? "api_key" : "wallet",
         constraints,
       },
     });
@@ -237,7 +250,19 @@ export function createRouter(cfg = {}) {
     const key = loadApiKey(installConfig);
     const prompt = (event && event.prompt) || "";
 
-    const [catalog, liveTier] = await Promise.all([getCatalog(), getPlanTier(key)]);
+    // Wallet mode: wallet credit pays, so Auto is allowed and the plan check is skipped.
+    walletOn = false;
+    if (wallet) {
+      const r = await wallet.ready();
+      walletOn = r.ok;
+      if (!r.ok && !walletFallbackLogged) {
+        walletFallbackLogged = true;
+        appendDecision({ ts: new Date().toISOString(), kind: "wallet_unavailable", reason: r.reason, fallback: key ? "api_key" : "lean" });
+      }
+    }
+    const provider = walletOn ? walletProvider : keyProvider;
+
+    const [catalog, liveTier] = await Promise.all([getCatalog(), walletOn ? Promise.resolve("wallet") : getPlanTier(key)]);
 
     // Resolve a user-configured high/mid rail through the options API.
     let pick = null;
@@ -265,10 +290,64 @@ export function createRouter(cfg = {}) {
     if (fallbackToLean && d.fallbacks.length > 0) {
       out.fallbacksOverride = d.fallbacks.map((m) => `${provider}/${m}`);
     }
-    return { out, decision: { ...d, modelOverride, plan: liveTier, session_spend: spend } };
+    return { out, decision: { ...d, modelOverride, plan: liveTier, session_spend: spend, payer: walletOn ? "wallet" : key ? "api_key" : "none" } };
   }
 
-  return { resolve, autoModel, provider };
+  return {
+    resolve,
+    autoModel,
+    get provider() {
+      return walletOn ? walletProvider : keyProvider;
+    },
+  };
+}
+
+/** OpenAI-compatible provider whose auth is the wallet session (prepareRuntimeAuth). */
+export function walletProviderDefinition(cfg, wallet) {
+  const apiBase = String(cfg.apiBaseUrl || process.env.YIELDINGBEAR_BASE_URL || DEFAULT_API).replace(/\/+$/, "");
+  const id = cfg.walletProvider || WALLET_PROVIDER;
+  const maxUsd = Number(cfg.maxUsdPerCall) > 0 ? Number(cfg.maxUsdPerCall) : null;
+  const headers = maxUsd ? { "x-yb-max-usd": String(maxUsd) } : undefined;
+  const model = (modelId) => ({
+    id: modelId,
+    name: modelId,
+    provider: id,
+    api: "openai-completions",
+    baseUrl: apiBase,
+    reasoning: false,
+    input: ["text"],
+    // Billed by Yielding Bear from wallet credit; OpenClaw does not meter it.
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: 128000,
+    maxTokens: 8192,
+    ...(headers ? { headers } : {}),
+  });
+  const auth = async () => wallet.runtimeAuth();
+  return {
+    id,
+    label: "Yielding Bear (wallet)",
+    envVars: ["YIELDINGBEAR_WALLET_KEY"],
+    auth: [],
+    catalog: {
+      order: "simple",
+      run: async () => {
+        const a = await wallet.runtimeAuth();
+        return {
+          provider: {
+            baseUrl: a.baseUrl,
+            apiKey: a.apiKey,
+            api: "openai-completions",
+            ...(headers ? { headers } : {}),
+            models: [model(canonicalModelId(cfg.defaultModel) || AUTO_ROUTER)],
+          },
+        };
+      },
+    },
+    resolveDynamicModel: (ctx) => model(ctx.modelId),
+    // Runs before each inference call: fresh session, credit topped up.
+    prepareRuntimeAuthV2: auth,
+    prepareRuntimeAuth: auth,
+  };
 }
 
 export default {
@@ -279,7 +358,19 @@ export default {
   register(api) {
     const cfg = api.pluginConfig || {};
     if (cfg.enabled === false) return;
-    const router = createRouter(cfg);
+    let wallet = null;
+    if (cfg.mode === "wallet") {
+      wallet = createWallet(cfg, {
+        log: (row) => appendDecision({ ts: new Date().toISOString(), ...row }),
+      });
+      if (typeof api.registerProvider === "function") {
+        api.registerProvider(walletProviderDefinition(cfg, wallet));
+      } else {
+        appendDecision({ ts: new Date().toISOString(), kind: "wallet_unavailable", reason: "host has no registerProvider; using API-key routing" });
+        wallet = null;
+      }
+    }
+    const router = createRouter(cfg, { wallet });
 
     api.on("before_model_resolve", async (event) => {
       try {
@@ -294,6 +385,7 @@ export default {
           plan: decision.plan,
           fallbacks: out.fallbacksOverride || [],
           session_spend: decision.session_spend,
+          payer: decision.payer,
         });
         return out;
       } catch (err) {

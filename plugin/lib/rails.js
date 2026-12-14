@@ -17,7 +17,8 @@ export const LEGACY_AUTO_IDS = ["yieldingbear/grizzly-1.0g-pro"];
 /** Lean free default (Grizzly low tier). Replaced by a live free id when missing from the catalog. */
 export const LEAN_DEFAULT = "nvidia/nemotron-3.5-lightning";
 /** Plans that include Grizzly Auto and paid models. */
-export const AUTO_PLANS = ["payg", "pro", "team", "enterprise"];
+// "wallet": wallet mode, where prepaid wallet credit pays for Auto.
+export const AUTO_PLANS = ["payg", "pro", "team", "enterprise", "wallet"];
 
 /**
  * Strip Slack/Telegram/CLI envelopes and find a skill hint if present.

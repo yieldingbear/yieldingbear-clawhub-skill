@@ -1,5 +1,17 @@
 # Changelog
 
+## Plugin 1.2.0 — 2026-12-14
+
+### Added
+- Wallet mode (`mode: "wallet"`): OpenClaw pays Yielding Bear from the agent's own wallet. Registers a `yieldingbear-wallet` provider whose runtime auth is a SIWE wallet session; keeps the wallet's prepaid credit topped up with x402 USDC (`POST /api/v1/x402/topup`) when it falls below `minBalanceUsd`.
+- Budgets: `maxWalletUsdPerDay` (persisted across restarts) caps USDC leaving the wallet; `maxUsdPerCall` is sent as `x-yb-max-usd` on every call.
+- Safe handling of server answers: a settling top-up is never paid twice (2-minute hold, then a balance re-check); reused payments and budget exhaustion are logged; a failed balance read never blocks a call.
+- Wallet key from `YIELDINGBEAR_WALLET_KEY` or a mode-600 key file; group/world-readable files are refused; the key is never logged.
+- Falls back to API-key routing (logged as `wallet_unavailable`) without a usable key or on hosts without `registerProvider`.
+
+### Changed
+- Grizzly Auto is allowed in wallet mode (wallet credit pays for it); the options API is asked for wallet pricing.
+
 ## 2.2.0 — 2026-09-01
 
 ### Added

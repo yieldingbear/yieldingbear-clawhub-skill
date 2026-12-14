@@ -1,7 +1,7 @@
 {
   "name": "@yieldingbear/yieldingbear",
-  "version": "1.1.0",
-  "description": "Yielding Bear OpenClaw plugin: Grizzly Auto (yieldingbear/grizzly-max) for credits/Max accounts, pinned or lean free models otherwise, chosen from the live catalog",
+  "version": "1.2.0",
+  "description": "Yielding Bear OpenClaw plugin: Grizzly Auto, pinned or lean free models from the live catalog; wallet mode pays per call from the agent's own wallet (x402 USDC)",
   "type": "module",
   "license": "MIT",
   "openclaw": {
@@ -31,6 +31,13 @@
     "llm-gateway",
     "openclaw",
     "routing",
+    "usdc",
+    "wallet",
+    "x402",
     "yieldingbear"
-  ]
+  ],
+  "optionalDependencies": {
+    "@yieldingbear/agent-sdk": "^0.2.0",
+    "viem": "^2.21.0"
+  }
 }
