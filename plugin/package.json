@@ -20,7 +20,8 @@
     "index.js",
     "lib/",
     "openclaw.plugin.json",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"
@@ -30,7 +31,6 @@
     "llm-gateway",
     "openclaw",
     "routing",
-    "x402",
     "yieldingbear"
   ]
 }

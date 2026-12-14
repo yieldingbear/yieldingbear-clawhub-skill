@@ -1,6 +1,6 @@
 # Yielding Bear: OpenClaw Plugin
 
-Routes every OpenClaw turn through Yielding Bear with `before_model_resolve`. One API for 120+ models; the plugin picks a model your account can actually use:
+Routes every OpenClaw turn through Yielding Bear with `before_model_resolve`. One API for 100+ models; the plugin picks a model your account can actually use:
 
 | Account | Model each turn | If the call fails (e.g. 402) |
 |--|--|--|
@@ -75,7 +75,7 @@ Grizzly steps down a tier to fit instead of overspending.
 
 ## Wallet Pay-Per-Call (x402)
 
-Not live yet. x402 USDC pay-per-call turns on once Yielding Bear configures its pay-to wallet; until then `GET https://yieldingbear.com/api/v1/chains` reports no x402 chains and OpenClaw should use an API key, as above. Agents that hold their own wallet will use `@yieldingbear/agent-sdk` (x402 auto-pay, SIWE sessions, budgets, options/decide); its npm release is coming soon. This plugin routes API-key traffic only.
+x402 USDC pay-per-call is live on Base (`GET https://yieldingbear.com/api/v1/chains` lists the live chains). It is paid before the model runs; if a call fails, the payment stays as credit on the paying wallet and the fee is refunded. This plugin routes API-key traffic only, so OpenClaw uses an API key as above. Agents that hold their own wallet pay over plain HTTP (call with no key, answer the 402) or with `@yieldingbear/agent-sdk` (x402 auto-pay, SIWE sessions, budgets, options/decide), which is not on npm yet.
 
 ## Product
 
