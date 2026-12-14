@@ -91,7 +91,7 @@ function errCode(err) {
  * @param {object} deps { log(row), now(), createAgent(opts), loadKey(), spendStore, fetch }
  */
 export function createWallet(cfg = {}, deps = {}) {
-  const apiBase = String(cfg.apiBaseUrl || "https://yieldingbear.com/api/v1").replace(/\/+$/, "");
+  const apiBase = String(cfg.apiBaseUrl || process.env.YIELDINGBEAR_BASE_URL || "https://yieldingbear.com/api/v1").replace(/\/+$/, "");
   const topUpUsd = Number(cfg.topUpUsd) > 0 ? Number(cfg.topUpUsd) : 1;
   const minBalanceUsd = Number(cfg.minBalanceUsd) >= 0 && cfg.minBalanceUsd !== undefined ? Number(cfg.minBalanceUsd) : 0.25;
   const perDayUsd = Number(cfg.maxWalletUsdPerDay) > 0 ? Number(cfg.maxWalletUsdPerDay) : 5;
