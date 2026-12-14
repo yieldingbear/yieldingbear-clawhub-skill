@@ -1,18 +1,25 @@
 {
   "id": "yieldingbear",
   "name": "Yielding Bear",
-  "version": "1.1.0",
-  "categories": ["models"],
-  "description": "Route OpenClaw turns through Yielding Bear: Grizzly Auto for credits/Max accounts, your pinned model, or the lean free model, via before_model_resolve.",
+  "version": "1.2.0",
+  "categories": [
+    "models"
+  ],
+  "description": "Route OpenClaw turns through Yielding Bear: Grizzly Auto, your pinned model, or the lean free model, via before_model_resolve. Wallet mode pays from the agent's own wallet (SIWE session + x402 USDC top-ups) instead of an API key.",
   "activation": {
     "onStartup": true,
-    "onCapabilities": ["hook"]
+    "onCapabilities": [
+      "hook"
+    ]
   },
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
     "properties": {
-      "enabled": { "type": "boolean", "default": true },
+      "enabled": {
+        "type": "boolean",
+        "default": true
+      },
       "defaultModel": {
         "type": "string",
         "default": "yieldingbear/grizzly-max",
@@ -30,7 +37,9 @@
         "type": "string",
         "description": "Path to the installer's yieldingbear.json. Default: ~/.openclaw/config/yieldingbear.json."
       },
-      "opsConfigPath": { "type": "string" },
+      "opsConfigPath": {
+        "type": "string"
+      },
       "apiBaseUrl": {
         "type": "string",
         "default": "https://yieldingbear.com/api/v1"
@@ -39,10 +48,22 @@
         "type": "number",
         "description": "Per-call budget used when the plugin chooses a model with the options API. Enforce it server-side with models.providers.yieldingbear.headers[\"x-yb-max-usd\"]."
       },
-      "useOptionsApi": { "type": "boolean", "default": true },
-      "optionsMaxTokens": { "type": "number", "default": 1024 },
-      "fallbackToLean": { "type": "boolean", "default": true },
-      "cacheMs": { "type": "number", "default": 300000 },
+      "useOptionsApi": {
+        "type": "boolean",
+        "default": true
+      },
+      "optionsMaxTokens": {
+        "type": "number",
+        "default": 1024
+      },
+      "fallbackToLean": {
+        "type": "boolean",
+        "default": true
+      },
+      "cacheMs": {
+        "type": "number",
+        "default": 300000
+      },
       "healthUrl": {
         "type": "string",
         "description": "Deprecated and ignored since 1.1.0 (models come from the live catalog)."
@@ -50,6 +71,51 @@
       "healthCacheMs": {
         "type": "number",
         "description": "Deprecated alias of cacheMs."
+      },
+      "mode": {
+        "type": "string",
+        "enum": [
+          "api_key",
+          "wallet"
+        ],
+        "default": "api_key",
+        "description": "api_key: the installer's key pays. wallet: the agent's own wallet pays (prepaid credit topped up with x402 USDC on Base)."
+      },
+      "walletKeyFile": {
+        "type": "string",
+        "description": "Wallet private key file (0x + 64 hex, chmod 600). Default ~/.openclaw/secrets/yieldingbear-wallet.key. YIELDINGBEAR_WALLET_KEY overrides it."
+      },
+      "walletProvider": {
+        "type": "string",
+        "default": "yieldingbear-wallet"
+      },
+      "walletChain": {
+        "type": "string",
+        "default": "base",
+        "description": "Chain the wallet signs in and pays on."
+      },
+      "topUpUsd": {
+        "type": "number",
+        "default": 1,
+        "description": "Credit added per top-up (the x402 fee, $0.001 or 5.5%, is on top). At most ~$4.7 per payment."
+      },
+      "minBalanceUsd": {
+        "type": "number",
+        "default": 0.25,
+        "description": "Top up when wallet credit drops below this."
+      },
+      "maxWalletUsdPerDay": {
+        "type": "number",
+        "default": 5,
+        "description": "Most USDC the wallet may pay out per UTC day (top-ups, fee included)."
+      },
+      "balanceCacheMs": {
+        "type": "number",
+        "default": 60000
+      },
+      "sessionTtlSeconds": {
+        "type": "number",
+        "description": "Requested wallet session lifetime; the server may shorten it."
       }
     }
   }
